@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0E7C86">
+<title>ثبت ایستگاه | هزار قدم</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="wrap"><div class="scan" id="box" aria-live="polite"><p class="muted">در حال ثبت ایستگاه…</p></div></main>
+<script src="/app.js"></script>
+<script>
+nav();
+const p = new URLSearchParams(location.search);
+const cid = Number(p.get("c")), tok = p.get("t");
+const box = $("#box");
+(async () => {
+  if (!cid || !tok) { box.innerHTML = '<div class="marker fail"><b>!</b></div><h1>لینک QR ناقص است</h1><p class="muted">QR را دوباره با دوربین گوشی اسکن کنید.</p>'; return; }
+  if (!requireLogin()) return;
+  try {
+    const r = await api("/api/scan", { method: "POST", body: { checkpoint_id: cid, token: tok } });
+    const pct = Math.round(r.done / r.total * 100);
+    box.innerHTML = `
+      <div class="marker"><b dir="ltr">+${fa(r.points)}</b><span>امتیاز</span></div>
+      <h1>${esc(r.checkpoint)} ثبت شد</h1>
+      <p class="muted">${r.finished ? "همه‌ی ایستگاه‌ها را تمام کردید. آفرین!" : "به سمت ایستگاه بعدی بروید."}</p>
+      <div class="meter" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div>
+      <div class="stats">
+        <div><b class="num">${fa(r.done)} از ${fa(r.total)}</b><span class="muted">ایستگاه</span></div>
+        <div><b class="num">${fa(r.total_score)}</b><span class="muted">امتیاز کل</span></div>
+        <div><b class="num">${r.rank ? fa(r.rank) : "-"}</b><span class="muted">رتبه</span></div>
+      </div>
+      <a class="btn" href="/">مشاهده مسیر و جدول امتیازات</a>`;
+    if (navigator.vibrate) navigator.vibrate(60);
+  } catch (e) {
+    const dup = e.status === 409;
+    box.innerHTML = `<div class="marker ${dup ? "dup" : "fail"}"><b>${dup ? "✓" : "!"}</b></div>
+      <h1>${dup ? "قبلاً ثبت شده" : "ثبت نشد"}</h1><p class="${dup ? "muted" : ""}">${esc(e.message)}</p>
+      <a class="btn alt" href="/">بازگشت به صفحه‌ی اصلی</a>`;
+  }
+})();
+</script>
+</body></html>

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پنل مدیر | هزار قدم</title>
+<link rel="stylesheet" href="/style.css?v=4">
+<style>
+  dialog{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(640px,92vw);max-height:86vh;overflow:auto}
+  dialog::backdrop{background:rgba(0,0,0,.5)}
+  #uTable tbody tr{cursor:pointer}
+  #uTable tbody tr:hover{background:var(--mist)}
+  #uTable td{white-space:nowrap}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="bar">
+    <h1 style="margin:0">پنل مدیر</h1>
+    <div><label for="evSel">رویداد</label><select id="evSel"></select></div>
+  </div>
+  <div id="err" class="msg bad" hidden role="alert"></div>
+
+  <details class="panel" id="newEv">
+    <summary>ساخت رویداد جدید</summary>
+    <form id="evForm" style="margin-top:14px">
+      <div class="row">
+        <div class="field" style="flex-basis:100%"><label for="nTitle">عنوان</label><input id="nTitle" required value="مسابقه‌ی هزار قدم"></div>
+        <div class="field"><label>شروع</label><div id="nStart"></div></div>
+        <div class="field"><label>پایان</label><div id="nEnd"></div></div>
+        <div class="field"><label for="nGap">حداقل فاصله‌ی دو اسکن (ثانیه)</label><input id="nGap" type="number" min="0" value="20"></div>
+      </div>
+      <div class="check field"><input type="checkbox" id="nOrder"><label for="nOrder">ایستگاه‌ها باید به ترتیب اسکن شوند</label></div>
+      <button class="btn">ساخت رویداد</button>
+    </form>
+  </details>
+
+  <section id="panel" hidden>
+    <div class="panel">
+      <h2>تنظیمات رویداد</h2>
+      <form id="setForm">
+        <div class="row">
+          <div class="field"><label for="sTitle">عنوان</label><input id="sTitle"></div>
+          <div class="field"><label>شروع</label><div id="sStart"></div></div>
+          <div class="field"><label>پایان</label><div id="sEnd"></div></div>
+          <div class="field"><label for="sGap">حداقل فاصله‌ی اسکن (ثانیه)</label><input id="sGap" type="number" min="0"></div>
+        </div>
+        <div class="row" style="margin-bottom:14px">
+          <div class="check"><input type="checkbox" id="sActive"><label for="sActive">فعال (در صفحه‌ی اصلی نمایش داده شود)</label></div>
+          <div class="check"><input type="checkbox" id="sOrder"><label for="sOrder">ترتیب اجباری</label></div>
+        </div>
+        <div class="row">
+          <button class="btn">ذخیره‌ی تنظیمات</button>
+          <button type="button" class="btn alt" id="exp">دریافت جدول امتیازات (CSV)</button>
+          <a class="btn alt" id="print" target="_blank">چاپ QRها</a>
+          <button type="button" class="btn danger" id="delEv">حذف رویداد</button>
+        </div>
+        <p class="muted" style="margin:10px 0 0;font-size:.85rem">تاریخ‌ها شمسی و به وقت محلی دستگاه شما هستند.</p>
+      </form>
+    </div>
+
+    <div class="panel">
+      <h2>آمار</h2>
+      <div class="stats-grid" id="stats"></div>
+    </div>
+
+    <div class="panel">
+      <h2>ایستگاه‌ها</h2>
+      <form id="cpForm">
+        <div class="row">
+          <div class="field" style="flex:2 1 220px"><label for="cName">نام ایستگاه</label><input id="cName" required placeholder="مثلاً مقابل کتابخانه"></div>
+          <div class="field"><label for="cOrder">ترتیب</label><input id="cOrder" type="number" min="1" value="1"></div>
+          <div class="field"><label for="cPts">امتیاز</label><input id="cPts" type="number" min="1" value="100"></div>
+        </div>
+        <div class="check field"><input type="checkbox" id="cRot"><label for="cRot">QR چرخشی (روی صفحه‌ی نمایش پخش می‌شود و مدام عوض می‌شود؛ ضدتقلب قوی‌تر)</label></div>
+        <button class="btn">افزودن ایستگاه</button>
+      </form>
+      <div class="cps" id="cps"></div>
+    </div>
+
+    <div class="panel">
+      <div class="bar" style="margin-bottom:8px">
+        <h2 style="margin:0">دانشجویان</h2>
+        <button type="button" class="btn alt sm" id="uExp">دریافت لیست (CSV)</button>
+      </div>
+      <div class="field"><label for="uq">جستجو با نام یا شماره دانشجویی</label><input id="uq" type="search" autocomplete="off"></div>
+      <div style="overflow-x:auto">
+        <table id="uTable"><thead><tr><th>نام</th><th>شماره دانشجویی</th><th>ثبت‌نام</th><th>ایستگاه</th><th>امتیاز</th></tr></thead><tbody></tbody></table>
+      </div>
+      <p class="muted" id="uEmpty" hidden>دانشجویی پیدا نشد.</p>
+      <div class="row" style="align-items:center;margin-top:12px">
+        <button type="button" class="btn alt sm" id="uPrev">قبلی</button>
+        <span class="muted num" id="uInfo"></span>
+        <button type="button" class="btn alt sm" id="uNext">بعدی</button>
+      </div>
+      <p class="muted" style="font-size:.85rem;margin:10px 0 0">ایستگاه و امتیاز مربوط به رویداد انتخاب‌شده در بالای صفحه است. روی هر ردیف بزنید تا اسکن‌های آن دانشجو را ببینید.</p>
+    </div>
+  </section>
+</main>
+
+<dialog id="uDlg">
+  <h2 id="dName"></h2>
+  <p class="muted num" id="dMeta"></p>
+  <div style="overflow-x:auto"><table><thead><tr><th>رویداد</th><th>ایستگاه</th><th>امتیاز</th><th>زمان</th></tr></thead><tbody id="dRows"></tbody></table></div>
+  <p class="muted" id="dEmpty" hidden>این دانشجو هنوز ایستگاهی ثبت نکرده است.</p>
+  <form method="dialog" style="margin-top:14px"><button class="btn">بستن</button></form>
+</dialog>
+<script src="/app.js?v=4"></script>
+<script src="/jalali.js?v=4"></script>
+<script>
+if (!requireLogin()) throw 0;
+if (!session.admin) { location.href = "/"; throw 0; }
+nav();
+
+let events = [], cur = null;
+const P = { nStart: jalaliPicker($("#nStart"), "شروع"), nEnd: jalaliPicker($("#nEnd"), "پایان"), sStart: jalaliPicker($("#sStart"), "شروع"), sEnd: jalaliPicker($("#sEnd"), "پایان") };
+const showErr = e => { const b = $("#err"); b.textContent = e.message || e; b.hidden = false; scrollTo(0, 0); };
+const run = fn => async (...a) => { $("#err").hidden = true; try { await fn(...a); } catch (e) { showErr(e); } };
+
+async function loadEvents(selectId) {
+  events = await api("/api/admin/events");
+  const sel = $("#evSel");
+  sel.innerHTML = events.map(e => `<option value="${e.id}">${esc(e.title)} (${fmtDate(e.start_at)})</option>`).join("");
+  $("#panel").hidden = !events.length;
+  if (!events.length) { $("#newEv").open = true; return; }
+  sel.value = selectId || events[0].id;
+  await showEvent();
+}
+
+async function showEvent() {
+  cur = events.find(e => e.id == $("#evSel").value);
+  $("#sTitle").value = cur.title; P.sStart.set(cur.start_at); P.sEnd.set(cur.end_at);
+  $("#sGap").value = cur.min_gap_seconds; $("#sActive").checked = cur.is_active; $("#sOrder").checked = cur.enforce_order;
+  $("#print").href = `/print.html?event=${cur.id}`;
+  U.offset = 0;
+  await Promise.all([loadStats(), loadCps(), loadUsers()]);
+}
+
+async function loadStats() {
+  const s = await api(`/api/admin/events/${cur.id}/stats`);
+  $("#stats").innerHTML = `<div><b class="num">${fa(s.participants)}</b><span class="muted">شرکت‌کننده</span></div>
+    <div><b class="num">${fa(s.total_scans)}</b><span class="muted">اسکن موفق</span></div>
+    <div><b class="num">${fa(s.registered_users)}</b><span class="muted">ثبت‌نام‌شده</span></div>` +
+    s.per_checkpoint.map(c => `<div><b class="num">${fa(c.scans)}</b><span class="muted">${esc(c.name)}</span></div>`).join("");
+}
+
+async function loadCps() {
+  const cps = await api(`/api/admin/events/${cur.id}/checkpoints`);
+  const box = $("#cps");
+  box.innerHTML = cps.length ? "" : '<p class="muted">هنوز ایستگاهی ثبت نشده است. اولین ایستگاه را اضافه کنید.</p>';
+  for (const c of cps) {
+    const el = document.createElement("div"); el.className = "cp";
+    el.innerHTML = `<div class="media">${c.rotating ? '<div class="rot">QR چرخشی<br>فقط روی صفحه‌ی نمایش</div>' : '<img alt="QR ایستگاه ' + esc(c.name) + '">'}</div>
+      <h3>${esc(c.name)}</h3><div class="muted num" style="font-size:.85rem">ترتیب ${fa(c.order_no)} · ${fa(c.points)} امتیاز</div>
+      <div class="acts"></div>`;
+    const acts = $(".acts", el);
+    if (c.rotating) {
+      acts.innerHTML = `<a class="btn sm" target="_blank" href="/display.html?cp=${c.id}&name=${encodeURIComponent(c.name)}">نمایش تمام‌صفحه</a>`;
+    } else {
+      authBlob(`/api/admin/checkpoints/${c.id}/qr.png`).then(b => {
+        const url = URL.createObjectURL(b); $("img", el).src = url;
+        const a = document.createElement("a"); a.className = "btn sm alt"; a.textContent = "دانلود PNG"; a.href = url; a.download = `qr-${c.id}.png`; acts.prepend(a);
+      }).catch(() => { });
+    }
+    const del = document.createElement("button"); del.className = "btn sm danger"; del.textContent = "حذف";
+    del.onclick = run(async () => { if (!confirm(`ایستگاه «${c.name}» و اسکن‌های آن حذف شود؟`)) return; await api(`/api/admin/checkpoints/${c.id}`, { method: "DELETE" }); await loadCps(); await loadStats(); });
+    acts.append(del);
+    box.append(el);
+  }
+  $("#cOrder").value = cps.length + 1;
+}
+
+$("#evSel").onchange = run(showEvent);
+
+$("#evForm").onsubmit = run(async e => {
+  e.preventDefault();
+  const ev = await api("/api/admin/events", { method: "POST", body: {
+    title: $("#nTitle").value.trim(), start_at: P.nStart.get(), end_at: P.nEnd.get(),
+    min_gap_seconds: Number($("#nGap").value || 0), enforce_order: $("#nOrder").checked } });
+  $("#newEv").open = false;
+  await loadEvents(ev.id);
+});
+
+$("#setForm").onsubmit = run(async e => {
+  e.preventDefault();
+  await api(`/api/admin/events/${cur.id}`, { method: "PATCH", body: {
+    title: $("#sTitle").value.trim(), start_at: P.sStart.get(), end_at: P.sEnd.get(),
+    min_gap_seconds: Number($("#sGap").value || 0), is_active: $("#sActive").checked, enforce_order: $("#sOrder").checked } });
+  await loadEvents(cur.id);
+});
+
+$("#delEv").onclick = run(async () => {
+  if (!confirm("کل رویداد، ایستگاه‌ها و اسکن‌ها حذف می‌شود. مطمئنید؟")) return;
+  await api(`/api/admin/events/${cur.id}`, { method: "DELETE" });
+  await loadEvents();
+});
+
+$("#exp").onclick = run(async () => {
+  const b = await authBlob(`/api/admin/events/${cur.id}/export.csv`);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `leaderboard-${cur.id}.csv`; a.click();
+});
+
+$("#cpForm").onsubmit = run(async e => {
+  e.preventDefault();
+  await api(`/api/admin/events/${cur.id}/checkpoints`, { method: "POST", body: {
+    name: $("#cName").value.trim(), order_no: Number($("#cOrder").value || 1), points: Number($("#cPts").value || 100), rotating: $("#cRot").checked } });
+  $("#cName").value = "";
+  await loadCps();
+});
+
+// ---------- دانشجویان ----------
+const U = { offset: 0, limit: 15, total: 0, timer: null };
+async function loadUsers() {
+  if (!cur) return;
+  const q = encodeURIComponent($("#uq").value.trim());
+  const d = await api(`/api/admin/users?event_id=${cur.id}&q=${q}&limit=${U.limit}&offset=${U.offset}`);
+  U.total = d.total;
+  $("#uTable tbody").innerHTML = d.items.map(u => `<tr data-id="${u.id}">
+    <td>${esc(u.name)}</td><td dir="ltr" style="text-align:start">${esc(u.student_id)}</td>
+    <td class="num">${fmtDate(u.created_at).split("،")[0]}</td><td class="num">${fa(u.count)}</td><td class="num"><b>${fa(u.score)}</b></td></tr>`).join("");
+  $("#uEmpty").hidden = d.items.length > 0;
+  const from = d.total ? U.offset + 1 : 0, to = Math.min(U.offset + U.limit, d.total);
+  $("#uInfo").textContent = `${fa(from)} تا ${fa(to)} از ${fa(d.total)} دانشجو`;
+  $("#uPrev").disabled = U.offset === 0; $("#uNext").disabled = U.offset + U.limit >= d.total;
+}
+$("#uq").oninput = () => { clearTimeout(U.timer); U.timer = setTimeout(run(async () => { U.offset = 0; await loadUsers(); }), 300); };
+$("#uPrev").onclick = run(async () => { U.offset = Math.max(0, U.offset - U.limit); await loadUsers(); });
+$("#uNext").onclick = run(async () => { U.offset += U.limit; await loadUsers(); });
+$("#uTable tbody").onclick = run(async e => {
+  const tr = e.target.closest("tr"); if (!tr) return;
+  const d = await api(`/api/admin/users/${tr.dataset.id}`);
+  $("#dName").textContent = d.name;
+  $("#dMeta").textContent = `شماره دانشجویی ${d.student_id} · ثبت‌نام ${fmtDate(d.created_at)} · مجموع امتیاز ${fa(d.total_points)}`;
+  $("#dRows").innerHTML = d.checkins.map(c => `<tr><td>${esc(c.event)}</td><td>${esc(c.checkpoint)}</td><td class="num">${fa(c.points)}</td><td class="num">${fmtDate(c.scanned_at)}</td></tr>`).join("");
+  $("#dEmpty").hidden = d.checkins.length > 0;
+  $("#uDlg").showModal();
+});
+$("#uExp").onclick = run(async () => {
+  const b = await authBlob(`/api/admin/users.csv?event_id=${cur.id}`);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "students.csv"; a.click();
+});
+
+// مقدار پیش‌فرض: از الان تا یک هفته‌ی دیگر
+P.nStart.set(new Date()); P.nEnd.set(new Date(Date.now() + 7 * 864e5));
+run(loadEvents)();
+</script>
+</body></html>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>چاپ QR ایستگاه‌ها</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="noprint wrap" style="display:flex;gap:12px;align-items:center">
+  <button class="btn" onclick="print()">چاپ</button>
+  <span class="muted">هر ایستگاه یک برگ دارد. QRهای چرخشی چاپ نمی‌شوند؛ آن‌ها را از پنل مدیر روی صفحه‌ی نمایش پخش کنید.</span>
+</div>
+<div class="sheets" id="sheets"></div>
+<script src="/app.js"></script>
+<script>
+if (!requireLogin()) throw 0;
+(async () => {
+  const id = new URLSearchParams(location.search).get("event");
+  const cps = (await api(`/api/admin/events/${id}/checkpoints`)).filter(c => !c.rotating);
+  for (const c of cps) {
+    const url = URL.createObjectURL(await authBlob(`/api/admin/checkpoints/${c.id}/qr.png?size=12`));
+    const el = document.createElement("div"); el.className = "sheet";
+    el.innerHTML = `<p>مسابقه‌ی هزار قدم</p><h2>${esc(c.name)}</h2><img src="${url}" alt=""><p><b>با دوربین گوشی اسکن کنید</b></p><p>${fa(c.points)} امتیاز</p>`;
+    $("#sheets").append(el);
+  }
+  if (!cps.length) $("#sheets").innerHTML = '<p class="muted">ایستگاه ثابتی برای چاپ وجود ندارد.</p>';
+})();
+</script>
+</body></html>

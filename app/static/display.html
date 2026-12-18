@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نمایش QR چرخشی</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="fs">
+  <h1 id="nm"></h1>
+  <img id="qr" alt="QR ایستگاه">
+  <p class="muted">با دوربین گوشی اسکن کنید. این QR مدام تغییر می‌کند.</p>
+</main>
+<script src="/app.js"></script>
+<script>
+if (!requireLogin()) throw 0;
+const p = new URLSearchParams(location.search);
+$("#nm").textContent = p.get("name") || "ایستگاه";
+async function refresh() {
+  try {
+    const url = URL.createObjectURL(await authBlob(`/api/admin/checkpoints/${Number(p.get("cp"))}/qr.png?size=16`));
+    const old = $("#qr").src; $("#qr").src = url; if (old.startsWith("blob:")) URL.revokeObjectURL(old);
+  } catch { /* در تلاش بعدی دوباره امتحان می‌شود */ }
+}
+refresh(); setInterval(refresh, 20000);
+</script>
+</body></html>

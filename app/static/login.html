@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0E7C86">
+<title>ورود | هزار قدم</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="auth">
+  <div class="panel">
+    <h1 style="font-size:1.5rem">مسابقه‌ی هزار قدم</h1>
+    <p class="muted">برای ثبت ایستگاه‌ها وارد شوید یا ثبت‌نام کنید.</p>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tLogin" aria-selected="true">ورود</button>
+      <button role="tab" id="tReg" aria-selected="false">ثبت‌نام</button>
+    </div>
+    <div id="err" class="msg bad" hidden role="alert"></div>
+    <form id="f" novalidate>
+      <div class="field" id="nameF" hidden><label for="name">نام و نام خانوادگی</label><input id="name" autocomplete="name"></div>
+      <div class="field"><label for="sid">شماره دانشجویی</label><input id="sid" inputmode="numeric" autocomplete="username" dir="ltr" style="text-align:right"></div>
+      <div class="field"><label for="pw">رمز عبور</label><input id="pw" type="password" autocomplete="current-password" dir="ltr" style="text-align:right"><small class="muted" id="pwHint" hidden>حداقل ۶ کاراکتر</small></div>
+      <button class="btn" style="width:100%" id="go">ورود</button>
+    </form>
+  </div>
+</main>
+<script src="/app.js"></script>
+<script>
+const next = safeNext(new URLSearchParams(location.search).get("next"));
+if (session.token) location.replace(next);
+let mode = "login";
+function setMode(m) {
+  mode = m;
+  $("#tLogin").setAttribute("aria-selected", m === "login");
+  $("#tReg").setAttribute("aria-selected", m === "reg");
+  $("#nameF").hidden = m === "login"; $("#pwHint").hidden = m === "login";
+  $("#go").textContent = m === "login" ? "ورود" : "ثبت‌نام و ورود";
+  $("#pw").autocomplete = m === "login" ? "current-password" : "new-password";
+  $("#err").hidden = true;
+}
+$("#tLogin").onclick = () => setMode("login");
+$("#tReg").onclick = () => setMode("reg");
+$("#f").onsubmit = async e => {
+  e.preventDefault();
+  const btn = $("#go"); btn.disabled = true; $("#err").hidden = true;
+  try {
+    const body = { student_id: $("#sid").value.trim(), password: $("#pw").value };
+    if (mode === "reg") body.name = $("#name").value.trim();
+    const d = await api(mode === "login" ? "/api/auth/login" : "/api/auth/register", { method: "POST", body, auth: false });
+    session.save(d);
+    location.href = next;
+  } catch (err) { $("#err").textContent = err.message; $("#err").hidden = false; btn.disabled = false; }
+};
+</script>
+</body></html>

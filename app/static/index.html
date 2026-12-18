@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0E7C86">
+<title>مسابقه‌ی هزار قدم | کانون سبک زندگی هوشمند</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="wrap">
+  <section class="hero" id="hero"><p class="muted">در حال بارگذاری…</p></section>
+  <div class="cols" id="cols" hidden>
+    <section class="panel" aria-labelledby="hMine">
+      <h2 id="hMine">مسیر من</h2>
+      <div id="mine"></div>
+    </section>
+    <section class="panel" aria-labelledby="hBoard">
+      <h2 id="hBoard">جدول امتیازات</h2>
+      <div id="board"></div>
+    </section>
+  </div>
+</main>
+<script src="/app.js"></script>
+<script>
+nav();
+const STATE = { upcoming: "به‌زودی شروع می‌شود", running: "در جریان است", ended: "پایان یافته" };
+let myRank = null;
+
+async function loadBoard(id) {
+  const rows = await api(`/api/events/${id}/leaderboard?limit=20`, { auth: false });
+  $("#board").innerHTML = rows.length ? `<table><thead><tr><th>رتبه</th><th>نام</th><th>ایستگاه</th><th>امتیاز</th></tr></thead><tbody>${
+    rows.map(r => `<tr class="${r.rank === myRank ? "me" : ""}"><td class="r num">${fa(r.rank)}</td>
+      <td>${esc(r.name)}<div class="sid" dir="ltr" style="text-align:start">${esc(r.student_id)}</div></td><td class="num">${fa(r.count)}</td><td class="num"><b>${fa(r.score)}</b></td></tr>`).join("")
+  }</tbody></table>` : '<p class="muted">هنوز کسی ایستگاهی ثبت نکرده. اولین نفر باشید.</p>';
+}
+
+async function loadMine(id) {
+  const box = $("#mine");
+  if (!session.token) { box.innerHTML = '<p class="muted">برای دیدن پیشرفت خود وارد شوید.</p><a class="btn" href="/login.html">ورود یا ثبت‌نام</a>'; return; }
+  try {
+    const d = await api(`/api/me/progress?event_id=${id}`, { redirect401: false });
+    myRank = d.rank;
+    const pct = d.total ? Math.round(d.done / d.total * 100) : 0;
+    box.innerHTML = `<div class="meter"><span style="width:${pct}%"></span></div>
+      <p class="muted num">${fa(d.done)} از ${fa(d.total)} ایستگاه · ${fa(d.score)} امتیاز${d.rank ? " · رتبه‌ی " + fa(d.rank) : ""}</p>
+      <ol class="route">${d.checkpoints.map((c, i) => `<li class="${c.done ? "done" : ""}"><span class="node">${c.done ? "✓" : fa(i + 1)}</span>
+        <div class="nm">${esc(c.name)}</div><div class="pt num">${fa(c.points)} امتیاز${c.done ? " · ثبت شد" : ""}</div></li>`).join("")}</ol>`;
+  } catch (e) {
+    if (e.status === 401) { session.clear(); location.reload(); return; }
+    box.innerHTML = `<p class="msg bad">${esc(e.message)}</p>`;
+  }
+}
+
+(async () => {
+  const ev = await api("/api/events/active", { auth: false });
+  const hero = $("#hero");
+  if (!ev) { hero.innerHTML = "<h1>فعلاً مسابقه‌ای فعال نیست</h1><p class='muted'>زمان شروع مسابقه‌ی بعدی را از کانون سبک زندگی هوشمند بپرسید.</p>"; return; }
+  hero.innerHTML = `<span class="state ${ev.state}">${STATE[ev.state]}</span><h1>${esc(ev.title)}</h1>
+    <p class="when num">${fmtDate(ev.start_at)} تا ${fmtDate(ev.end_at)}</p>
+    <ul class="facts"><li><b class="num">${fa(ev.checkpoint_count)}</b> ایستگاه در مسیر</li><li><b class="num">${fa(ev.total_points)}</b> امتیاز کل</li></ul>
+    <p style="margin-top:14px">ایستگاه‌ها را پیدا کنید و QR هرکدام را با دوربین گوشی اسکن کنید.</p>`;
+  $("#cols").hidden = false;
+  await loadMine(ev.id);
+  await loadBoard(ev.id);
+  setInterval(() => loadBoard(ev.id).catch(() => {}), 15000);
+})().catch(e => { $("#hero").innerHTML = `<p class="msg bad">${esc(e.message)}</p>`; });
+</script>
+</body></html>
